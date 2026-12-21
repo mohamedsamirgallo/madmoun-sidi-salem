@@ -1,7 +1,6 @@
-/* مضمون سيدي سالم — نسخة تجريبية */
+/* مضمون سيدي سالم */
 const API_MODE = (typeof window !== 'undefined' && !!window.MADMOUN_API);
 const LS_ADMIN = 'madmoun_admin_v1';
-const ADMIN_CODE = '2468';
 const LS_P = 'madmoun_products_v1', LS_J = 'madmoun_jobs_v1', LS_F = 'madmoun_found_v1', LS_A = 'madmoun_ads_v1', LS_S = 'madmoun_shops_v1';
 const S = { tab: 'products', q: '', products: [], jobs: [], found: [], ads: [], shops: [], seedsP: [], seedsJ: [], seedsF: [], seedsA: [], seedsS: [], ready: false };
 const app = document.getElementById('app');
@@ -138,25 +137,7 @@ function adminSheet() {
     });
     return;
   }
-  if (isAdmin()) {
-    try { localStorage.removeItem(LS_ADMIN); } catch (e) {}
-    syncAdmin(); toast('خرجت من الإدارة'); return;
-  }
-  openSheet(`
-    <h3>دخول الإدارة</h3>
-    <div class="sub">اكتب الكود عشان تقدر تضيف منتجات ووظايف ومفقودات وإعلانات</div>
-    <div class="field"><label>الكود</label><input id="admCode" type="tel" inputmode="numeric" placeholder="••••"></div>
-    <div class="rowbtns">
-      <button class="btn green" id="admGo">دخول</button>
-      <button class="btn ghost" id="admCancel">إلغاء</button>
-    </div>`);
-  $('admCancel').addEventListener('click', closeSheet);
-  $('admGo').addEventListener('click', () => {
-    if ($('admCode').value.trim() === ADMIN_CODE) {
-      try { localStorage.setItem(LS_ADMIN, '1'); } catch (e) {}
-      syncAdmin(); closeSheet(); toast('أهلاً يا محمد — زرار الإضافة ظهر');
-    } else { toast('الكود غلط'); }
-  });
+  toast('الإدارة على السيرفر — استخدم صفحة الدخول');
 }
 
 function toast(msg) {
@@ -226,7 +207,7 @@ function matchJob(j) {
 function productCard(p) {
   const img = thumb(p);
   return `<article class="card">
-    <a class="thumb" href="#/p/${encodeURIComponent(p.id)}">${img}<span class="tagdemo">تجريبي</span></a>
+    <a class="thumb" href="#/p/${encodeURIComponent(p.id)}">${img}</a>
     <div class="body">
       <a class="pname" href="#/p/${encodeURIComponent(p.id)}">${esc(p.name)}</a>
       ${codeChip(p)}
@@ -271,7 +252,7 @@ function shopCard(x) {
 
 function adCard(a) {
   return `<article class="adcard">
-    <div class="adimg">${thumb(a)}<span class="tagdemo">تجريبي</span></div>
+    <div class="adimg">${thumb(a)}</div>
     <div class="adbody">
       <span class="adlabel">مساحة إعلانية</span>
       <h3>${esc(a.shop)} ${codeChip(a)}</h3>
@@ -306,26 +287,26 @@ function renderHome() {
   if (S.tab === 'products') {
     html += `<h2 class="sec">المنتجات <small>— اضغط على المنتج تشوف تفاصيله</small></h2>`;
     html += listP.length ? `<div class="grid">${listP.map(productCard).join('')}</div>`
-      : `<div class="empty">مفيش منتج بالاسم ده. جرّب كلمة تانية أو رقم تليفون.</div>`;
+      : `<div class="empty">مفيش حاجة هنا لسه.</div>`;
   } else if (S.tab === 'jobs') {
     html += `<h2 class="sec">وظايف متاحة <small>— كلّم صاحب الشغل على واتساب</small></h2>`;
     html += listJ.length ? listJ.map(jobCard).join('')
-      : `<div class="empty">مفيش وظيفة مطابقة للبحث.</div>`;
+      : `<div class="empty">مفيش حاجة هنا لسه.</div>`;
   } else if (S.tab === 'shops') {
     const listS = S.shops.filter(matchShop);
     html += `<h2 class="sec">محلات سيدي سالم <small>— العنوان ورقم التواصل</small></h2>`;
     html += listS.length ? listS.map(shopCard).join('')
-      : `<div class="empty">مفيش محل مطابق للبحث.</div>`;
+      : `<div class="empty">مفيش حاجة هنا لسه.</div>`;
   } else if (S.tab === 'ads') {
     const listA = S.ads.filter(matchAd);
     html += `<h2 class="sec">إعلانات المحلات <small>— مساحة إعلانية للمحلات اللي عايزة تظهر هنا</small></h2>`;
     html += listA.length ? listA.map(adCard).join('')
-      : `<div class="empty">مفيش إعلان مطابق للبحث.</div>`;
+      : `<div class="empty">مفيش حاجة هنا لسه.</div>`;
   } else {
     const listF = S.found.filter(matchFound);
     html += `<h2 class="sec">مفقودات <small>— ضاع أو لقيت حاجة؟ اكتبها هنا</small></h2>`;
     html += listF.length ? listF.map(foundCard).join('')
-      : `<div class="empty">مفيش حاجة مطابقة للبحث.</div>`;
+      : `<div class="empty">مفيش حاجة هنا لسه.</div>`;
   }
   app.innerHTML = html;
   stats();
@@ -359,7 +340,7 @@ function renderProduct(id) {
       <a class="btn ghost" style="width:auto;min-width:0" href="#/s/${sellerKey(p)}">منتجاته</a>
     </div>
     ${others.length ? `<h2 class="sec">منتجات تانية من نفس البائع</h2><div class="grid">${others.map(productCard).join('')}</div>` : ''}
-    <div class="note">البيانات دي وهمية للتجربة — الأرقام مش حقيقية.</div>`;
+    <div class="note">الأرقام دي بتاعة أصحابها — كلّمهم على واتساب.</div>`;
   $('shareBtn').addEventListener('click', () => shareIt(p.name, p.id));
 }
 
@@ -396,9 +377,8 @@ function renderAbout() {
       <p class="desc">الموقع من عمل <b>MOHAMED SAMIR GALLO</b>.</p>
     </div>
     <div class="note">
-      النسخة دي تجريبية: كل البيانات وهمية والأرقام مش حقيقية. المنتجات والوظايف اللي بتضيفها
-      بتتحفظ على جهازك انت بس (localStorage)، فمش هتظهر لحد تاني. في النسخة الحقيقية هتتحفظ
-      في السيرفر وتظهر لكل الناس اللي بتفتح الموقع.
+      كل اللي بيتضاف هنا بيتحفظ على السيرفر وبيظهر لكل الناس اللي بتفتح الموقع.
+      الإضافة والحذف لصاحب الموقع بس بعد تسجيل الدخول.
     </div>`;
 }
 
