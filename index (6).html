@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مضمون سيدي سالم — منتجات ووظايف أهل البلد</title>
+<meta name="description" content="منتجات ووظايف أهل سيدي سالم: تدوّر، تلاقي، وكلّم صاحبها على واتساب على طول. نسخة تجريبية.">
+<meta name="theme-color" content="#0e7c66">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="demo">نسخة تجريبية — البيانات وهمية</div>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">✓</div>
+      <div class="btext">
+        <h1>مضمون سيدي سالم</h1>
+        <p>كل اللي بدور عليه في سيدي سالم هتلاقيه هنا</p>
+      </div>
+    </div>
+    <div class="made"><b>MOHAMED SAMIR GALLO</b></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="search">
+    <div class="searchbox">
+      <span class="ic">🔍</span>
+      <input id="q" type="search" placeholder="دوّر على منتج أو بائع أو رقم" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="statProducts">0</b><span>منتج</span></div>
+    <div class="stat"><b id="statSellers">0</b><span>بائع</span></div>
+    <div class="stat"><b id="statJobs">0</b><span>وظيفة</span></div>
+    <div class="stat"><b id="statFound">0</b><span>مفقودات</span></div>
+    <div class="stat"><b id="statAds">0</b><span>إعلانات</span></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="products">منتجات</button>
+    <button class="tab" data-tab="jobs">وظايف</button>
+    <button class="tab" data-tab="found">مفقودات</button>
+    <button class="tab" data-tab="ads">إعلانات</button>
+  </div>
+
+  <main id="app"></main>
+
+  <footer>
+    <div class="big">الموقع من عمل <em>MOHAMED SAMIR GALLO</em></div>
+    <div class="links">
+      <a href="#/about">عن الموقع</a>
+      <span>·</span>
+      <span>سيدي سالم — كفر الشيخ</span>
+      <span>·</span>
+      <a href="https://wa.me/201028782439" target="_blank" rel="noopener">اعرض منتجك على واتساب</a>
+      <span>·</span>
+      <button class="adminlink" id="adminBtn" type="button">دخول الإدارة</button>
+    </div>
+    <div class="note small">
+      النسخة دي تجريبية: كل البيانات وهمية. المنتجات والوظايف اللي بتضيفها بتتحفظ على تليفونك بس
+      (localStorage)، والنسخة الحقيقية هتتحفظ في السيرفر وتظهر لكل الناس.
+    </div>
+  </footer>
+</div>
+
+<a class="wafloat" href="https://wa.me/201028782439?text=%D8%B9%D8%A7%D9%8A%D8%B2%20%D8%A3%D8%B9%D8%B1%D8%B6%20%D9%85%D9%86%D8%AA%D8%AC%20%2F%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%B3%D8%A4%D8%A7%D9%84%20%D8%B9%D9%84%D9%89%20%D9%85%D8%B6%D9%85%D9%88%D9%86%20%D8%B3%D9%8A%D8%AF%D9%8A%20%D8%B3%D8%A7%D9%84%D9%85" target="_blank" rel="noopener" aria-label="كلم محمد على واتساب">
+  <svg viewBox="0 0 32 32" width="30" height="30" fill="currentColor" aria-hidden="true"><path d="M16.04 4C9.9 4 4.9 9 4.9 15.14c0 2.05.55 3.98 1.5 5.64L4 28l7.4-2.34a11.1 11.1 0 0 0 4.64 1.02c6.14 0 11.14-5 11.14-11.14S22.18 4 16.04 4zm0 20.1c-1.5 0-2.9-.4-4.1-1.1l-.3-.17-4.4 1.4 1.4-4.3-.2-.3a9 9 0 0 1-1.4-4.8c0-4.98 4.05-9.03 9.03-9.03s9.03 4.05 9.03 9.03-4.05 9.03-9.03 9.03zm5-6.7c-.27-.14-1.6-.79-1.85-.88-.25-.09-.43-.14-.6.14-.18.27-.7.88-.85 1.06-.16.18-.31.2-.58.07-.27-.14-1.14-.42-2.17-1.34-.8-.71-1.34-1.6-1.5-1.87-.16-.27-.02-.42.12-.56.12-.12.27-.31.4-.47.14-.16.18-.27.27-.45.09-.18.05-.34-.02-.47-.07-.14-.6-1.46-.83-2-.22-.53-.44-.46-.6-.47h-.51c-.18 0-.47.07-.72.34-.25.27-.94.92-.94 2.24s.96 2.6 1.1 2.78c.14.18 1.9 2.9 4.6 4.06.64.28 1.14.44 1.53.57.65.2 1.24.18 1.7.11.52-.08 1.6-.65 1.83-1.29.23-.63.23-1.17.16-1.29-.07-.11-.25-.18-.52-.32z"/></svg>
+</a>
+<button class="fab" id="fab" aria-label="أضف">+</button>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
