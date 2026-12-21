@@ -49,6 +49,20 @@ function rebuild() {
   S.ads = readLS(LS_A).concat(S.seedsA).filter(x => !isRemoved('ads', x.id));
   S.shops = readLS(LS_S).concat(S.seedsS).filter(x => !isRemoved('shops', x.id));
 }
+const CODE_PREFIX = { products: 'P', jobs: 'J', found: 'F', ads: 'A', shops: 'S' };
+const CODE_BASE = { products: 100, jobs: 200, found: 300, ads: 400, shops: 0 };
+function listOf(kind) {
+  return kind === 'products' ? S.products : kind === 'jobs' ? S.jobs : kind === 'found' ? S.found
+    : kind === 'ads' ? S.ads : S.shops;
+}
+function nextCode(kind) {
+  const nums = listOf(kind).map(x => { const m = String(x.code || '').match(/(\d+)/); return m ? Number(m[1]) : 0; });
+  const max = Math.max(CODE_BASE[kind], 0, ...nums);
+  const n = max + 1;
+  return CODE_PREFIX[kind] + '-' + (kind === 'shops' ? String(n).padStart(3, '0') : String(n));
+}
+function codeChip(x) { return x && x.code ? `<span class="pcode">${esc(x.code)}</span>` : ''; }
+
 function delBtn(kind, id) {
   if (!isAdmin()) return '';
   return `<button class="del" data-del="${kind}" data-id="${esc(id)}" type="button">حذف</button>`;
@@ -103,6 +117,10 @@ async function boot() {
   } catch (e) { S.seedsP = []; S.seedsJ = []; S.seedsF = []; S.seedsA = []; S.seedsS = []; }
   rebuild();
   S.ready = true;
+  try {
+    const qp = new URLSearchParams(location.search).get('q');
+    if (qp) { S.q = qp; const el = document.getElementById('q'); if (el) el.value = qp; }
+  } catch (e) {}
   syncAdmin();
   render();
 }
@@ -118,23 +136,23 @@ function stats() {
 
 function matchProduct(p) {
   const q = norm(S.q); if (!q) return true;
-  return [p.name, p.seller, p.phone, p.desc].some(v => norm(v).includes(q));
+  return [p.code, p.name, p.seller, p.phone, p.desc].some(v => norm(v).includes(q));
 }
 function matchShop(x) {
   const q = norm(S.q); if (!q) return true;
-  return [x.name, x.address, x.phone].some(v => norm(v).includes(q));
+  return [x.code, x.name, x.address, x.phone].some(v => norm(v).includes(q));
 }
 function matchAd(a) {
   const q = norm(S.q); if (!q) return true;
-  return [a.shop, a.desc, a.phone].some(v => norm(v).includes(q));
+  return [a.code, a.shop, a.desc, a.phone].some(v => norm(v).includes(q));
 }
 function matchFound(f) {
   const q = norm(S.q); if (!q) return true;
-  return [f.title, f.place, f.desc, f.phone].some(v => norm(v).includes(q));
+  return [f.code, f.title, f.place, f.desc, f.phone].some(v => norm(v).includes(q));
 }
 function matchJob(j) {
   const q = norm(S.q); if (!q) return true;
-  return [j.title, j.place, j.details, j.phone].some(v => norm(v).includes(q));
+  return [j.code, j.title, j.place, j.details, j.phone].some(v => norm(v).includes(q));
 }
 
 function productCard(p) {
@@ -143,6 +161,7 @@ function productCard(p) {
     <a class="thumb" href="#/p/${encodeURIComponent(p.id)}">${img}<span class="tagdemo">تجريبي</span></a>
     <div class="body">
       <a class="pname" href="#/p/${encodeURIComponent(p.id)}">${esc(p.name)}</a>
+      ${codeChip(p)}
       <a class="pmeta" href="#/s/${sellerKey(p)}">${esc(p.seller)}</a>
       <div class="pmeta" style="direction:ltr;text-align:start">${esc(p.phone)}</div>
       ${p.price != null && p.price !== '' ? `<div class="price">${money(p.price)}</div>` : ''}
@@ -156,7 +175,7 @@ function productCard(p) {
 
 function jobCard(j) {
   return `<article class="job">
-    <h3>${esc(j.title)}</h3>
+    <h3>${esc(j.title)} ${codeChip(j)}</h3>
     <div class="place">${esc(j.place)}</div>
     <p class="det">${esc(j.details)}</p>
     <div class="foot">
@@ -172,7 +191,7 @@ function shopCard(x) {
     <div class="lc-img">${thumb(x)}</div>
     <div class="lc-body">
       <span class="kbadge found">محل</span>
-      <h3>${esc(x.name)}</h3>
+      <h3>${esc(x.name)} ${codeChip(x)}</h3>
       <div class="place" style="font-size:12.5px;color:var(--green-d);font-weight:700">${esc(x.address)}</div>
       ${delBtn('shops', x.id)}
       ${x.phone ? `<div class="pmeta" style="direction:ltr;text-align:start">${esc(x.phone)}</div>
@@ -187,7 +206,7 @@ function adCard(a) {
     <div class="adimg">${thumb(a)}<span class="tagdemo">تجريبي</span></div>
     <div class="adbody">
       <span class="adlabel">مساحة إعلانية</span>
-      <h3>${esc(a.shop)}</h3>
+      <h3>${esc(a.shop)} ${codeChip(a)}</h3>
       ${a.desc ? `<div class="d">${esc(a.desc)}</div>` : ''}
       ${delBtn('ads', a.id)}
       <a class="btn wa" href="${wa(a.phone, 'السلام عليكم، شفت إعلان «' + a.shop + '» على مضمون سيدي سالم')}" target="_blank" rel="noopener">كلّم المحل</a>
@@ -201,7 +220,7 @@ function foundCard(f) {
     <div class="lc-img">${thumb(f)}</div>
     <div class="lc-body">
       <span class="kbadge ${isFound ? 'found' : 'lost'}">${isFound ? 'لقيت' : 'ضاع'}</span>
-      <h3>${esc(f.title)}</h3>
+      <h3>${esc(f.title)} ${codeChip(f)}</h3>
       <div class="place" style="font-size:12.5px;color:var(--green-d);font-weight:700">${esc(f.place)}</div>
       ${f.desc ? `<div class="pmeta">${esc(f.desc)}</div>` : ''}
       <div class="pmeta">${esc(fmtDate(f.date))}</div>
@@ -254,7 +273,7 @@ function renderProduct(id) {
     <a class="back" href="#/">‹ رجوع للمنتجات</a>
     <div class="phead">
       <div class="big">${img}</div>
-      <h3>${esc(p.name)}</h3>
+      <h3>${esc(p.name)} ${codeChip(p)}</h3>
       ${p.price != null && p.price !== '' ? `<div class="price">${money(p.price)}</div>` : ''}
       ${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ''}
       <div class="rowbtns">
@@ -362,6 +381,7 @@ function addProductSheet() {
       <div class="imgpick" id="pick">اضغط لاختيار صورة من الكاميرا أو المعرض</div>
       <input type="file" id="file" accept="image/*" style="display:none">
     </div>
+    <div class="field"><label>كود العنصر</label><input id="fCode" value="${nextCode('products')}" placeholder="P-101"><div class="hint">الكود اللي الناس هتسأل بيه. تقدر تغيّره.</div></div>
     <div class="field"><label>اسم المنتج *</label><input id="fName" placeholder="مثال: شنطة كروشيه"></div>
     <div class="field"><label>اسم البائع *</label><input id="fSeller" placeholder="اسمك أو اسم الصفحة"></div>
     <div class="field"><label>رقم البائع (واتساب) *</label><input id="fPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"></div>
@@ -394,7 +414,7 @@ function saveProduct() {
   if (!seller) return toast('اكتب اسم البائع');
   if (phone.replace(/\D/g, '').length < 8) return toast('اكتب رقم تليفون صحيح');
   const item = {
-    id: 'u' + Date.now(), name, seller, phone,
+    id: 'u' + Date.now(), code: ($('fCode').value.trim() || nextCode('products')), name, seller, phone,
     price: priceRaw === '' ? null : Number(priceRaw),
     desc, image: pickedImage || null, emoji: '🛍️'
   };
@@ -409,6 +429,7 @@ function addJobSheet() {
   openSheet(`
     <h3>أضف وظيفة</h3>
     <div class="sub">الوظيفة هتظهر في قسم «وظايف» على طول</div>
+    <div class="field"><label>كود العنصر</label><input id="jCode" value="${nextCode('jobs')}"><div class="hint">تقدر تغيّره.</div></div>
     <div class="field"><label>اسم الشغل *</label><input id="jTitle" placeholder="مثال: عامل في محل موبايلات"></div>
     <div class="field"><label>المكان *</label><input id="jPlace" placeholder="سيدي سالم - شارع ..."></div>
     <div class="field"><label>تفاصيل قصيرة</label><textarea id="jDet" placeholder="المواعيد، الأجر، المطلوب..."></textarea></div>
@@ -429,7 +450,7 @@ function saveJob() {
   if (!title) return toast('اكتب اسم الشغل');
   if (!place) return toast('اكتب المكان');
   if (phone.replace(/\D/g, '').length < 8) return toast('اكتب رقم تليفون صحيح');
-  const item = { id: 'uj' + Date.now(), title, place, details, phone, date: new Date().toISOString().slice(0, 10) };
+  const item = { id: 'uj' + Date.now(), code: ($('jCode').value.trim() || nextCode('jobs')), title, place, details, phone, date: new Date().toISOString().slice(0, 10) };
   const mine = readLS(LS_J); mine.unshift(item);
   if (!writeLS(LS_J, mine)) return;
   rebuild();
@@ -452,6 +473,7 @@ function addFoundSheet() {
       <div class="imgpick" id="pick">اضغط لاختيار صورة من الكاميرا أو المعرض</div>
       <input type="file" id="file" accept="image/*" style="display:none">
     </div>
+    <div class="field"><label>كود العنصر</label><input id="nCode" value="${nextCode('found')}"><div class="hint">تقدر تغيّره.</div></div>
     <div class="field"><label>اسم الحاجة *</label><input id="nTitle" placeholder="مثال: شنطة سودا / مفتاح"></div>
     <div class="field"><label>المكان *</label><input id="nPlace" placeholder="سيدي سالم - شارع ..."></div>
     <div class="field"><label>وصف قصير</label><textarea id="nDesc" placeholder="شكلها إيه؟ فيها إيه؟"></textarea></div>
@@ -485,7 +507,7 @@ function saveFound() {
   if (!title) return toast('اكتب اسم الحاجة');
   if (!place) return toast('اكتب المكان');
   if (phone.replace(/\D/g, '').length < 8) return toast('اكتب رقم تليفون صحيح');
-  const item = { id: 'uf' + Date.now(), type: foundType, title, place, desc, phone, image: pickedImage || null, date: new Date().toISOString().slice(0, 10) };
+  const item = { id: 'uf' + Date.now(), code: ($('nCode').value.trim() || nextCode('found')), type: foundType, title, place, desc, phone, image: pickedImage || null, date: new Date().toISOString().slice(0, 10) };
   const mine = readLS(LS_F); mine.unshift(item);
   if (!writeLS(LS_F, mine)) return;
   S.found = readLS(LS_F).concat(S.seedsF);
@@ -505,6 +527,7 @@ function addShopSheet() {
       <div class="imgpick" id="pick">اضغط لاختيار صورة من الكاميرا أو المعرض</div>
       <input type="file" id="file" accept="image/*" style="display:none">
     </div>
+    <div class="field"><label>كود العنصر</label><input id="sCode" value="${nextCode('shops')}"><div class="hint">تقدر تغيّره.</div></div>
     <div class="field"><label>اسم المحل *</label><input id="sName" placeholder="اسم المحل"></div>
     <div class="field"><label>العنوان *</label><input id="sAddr" placeholder="سيدي سالم - شارع ..."></div>
     <div class="field"><label>رقم التواصل (اختياري)</label><input id="sPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"></div>
@@ -530,7 +553,7 @@ function saveShop() {
   const phone = $('sPhone').value.trim().replace(/\s/g, '');
   if (!name) return toast('اكتب اسم المحل');
   if (!address) return toast('اكتب العنوان');
-  const item = { id: 'us' + Date.now(), name, address, phone, image: pickedImage || null };
+  const item = { id: 'us' + Date.now(), code: ($('sCode').value.trim() || nextCode('shops')), name, address, phone, image: pickedImage || null };
   const mine = readLS(LS_S); mine.unshift(item);
   if (!writeLS(LS_S, mine)) return;
   rebuild();
@@ -548,6 +571,7 @@ function addAdSheet() {
       <div class="imgpick" id="pick">اضغط لاختيار صورة من الكاميرا أو المعرض</div>
       <input type="file" id="file" accept="image/*" style="display:none">
     </div>
+    <div class="field"><label>كود العنصر</label><input id="aCode" value="${nextCode('ads')}"><div class="hint">تقدر تغيّره.</div></div>
     <div class="field"><label>اسم المحل *</label><input id="aShop" placeholder="اسم المحل"></div>
     <div class="field"><label>وصف سطر واحد</label><input id="aDesc" placeholder="بتقدم إيه؟"></div>
     <div class="field"><label>رقم التواصل (واتساب) *</label><input id="aPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"></div>
@@ -573,7 +597,7 @@ function saveAd() {
   const phone = $('aPhone').value.trim().replace(/\s/g, '');
   if (!shop) return toast('اكتب اسم المحل');
   if (phone.replace(/\D/g, '').length < 8) return toast('اكتب رقم تليفون صحيح');
-  const item = { id: 'ua' + Date.now(), shop, desc, phone, image: pickedImage || null, date: new Date().toISOString().slice(0, 10) };
+  const item = { id: 'ua' + Date.now(), code: ($('aCode').value.trim() || nextCode('ads')), shop, desc, phone, image: pickedImage || null, date: new Date().toISOString().slice(0, 10) };
   const mine = readLS(LS_A); mine.unshift(item);
   if (!writeLS(LS_A, mine)) return;
   S.ads = readLS(LS_A).concat(S.seedsA);
