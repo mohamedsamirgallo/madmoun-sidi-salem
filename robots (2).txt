@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mohamedsamirgallo.github.io/madmoun-sidi-salem/sitemap.xml
