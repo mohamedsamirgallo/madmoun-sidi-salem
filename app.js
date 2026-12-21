@@ -1,0 +1,432 @@
+/* مضمون سيدي سالم — نسخة تجريبية */
+const LS_P = 'madmoun_products_v1', LS_J = 'madmoun_jobs_v1', LS_F = 'madmoun_found_v1';
+const S = { tab: 'products', q: '', products: [], jobs: [], found: [], seedsP: [], seedsJ: [], seedsF: [], ready: false };
+const app = document.getElementById('app');
+const $ = (id) => document.getElementById(id);
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const norm = (s) => String(s == null ? '' : s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s\-()+]/g, '').toLowerCase();
+const AR_MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function fmtDate(iso) {
+  if (!iso) return '';
+  const m = String(iso).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return String(iso);
+  return `${Number(m[3])} ${AR_MONTHS[Number(m[2]) - 1]} ${m[1]}`;
+}
+const money = (n) => Number(n).toLocaleString('en-US') + ' ج.م';
+const PH_COLORS = [[168,38],[196,44],[28,52],[210,34],[150,42],[340,38],[262,34],[12,50]];
+function thumb(p) {
+  if (p.image) return `<img src="${esc(p.image)}" alt="">`;
+  let h = 0; for (const ch of String(p.id)) h += ch.charCodeAt(0);
+  const [hue, sat] = PH_COLORS[h % PH_COLORS.length];
+  const c1 = `hsl(${hue} ${sat}% 88%)`, c2 = `hsl(${hue} ${sat}% 70%)`;
+  const gid = 'g' + String(p.id).replace(/[^a-zA-Z0-9]/g, '');
+  return `<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="${gid}" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+    <rect width="200" height="200" fill="url(#${gid})"/>
+    <g fill="none" stroke="#ffffff" stroke-opacity=".8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M62 78h76l-9 64a11 11 0 0 1-11 9H82a11 11 0 0 1-11-9z"/>
+      <path d="M81 78v-9a19 19 0 0 1 38 0v9"/>
+    </g>
+  </svg>`;
+}
+const sellerKey = (p) => encodeURIComponent(p.seller + '|' + p.phone);
+const wa = (phone, text) => 'https://wa.me/2' + String(phone).replace(/\D/g, '').replace(/^0/, '') + '?text=' + encodeURIComponent(text);
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function readLS(key) {
+  try { const v = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+function writeLS(key, arr) {
+  try { localStorage.setItem(key, JSON.stringify(arr)); return true; }
+  catch (e) { toast('المساحة على الجهاز امتلت — جرّب صورة أصغر'); return false; }
+}
+
+async function boot() {
+  try {
+    const r = await fetch('data.json', { cache: 'no-store' });
+    const d = await r.json();
+    S.seedsP = d.products || []; S.seedsJ = d.jobs || []; S.seedsF = d.found || [];
+  } catch (e) { S.seedsP = []; S.seedsJ = []; S.seedsF = []; }
+  S.products = readLS(LS_P).concat(S.seedsP);
+  S.jobs = readLS(LS_J).concat(S.seedsJ);
+  S.found = readLS(LS_F).concat(S.seedsF);
+  S.ready = true;
+  render();
+}
+
+function stats() {
+  $('statProducts').textContent = S.products.length;
+  $('statSellers').textContent = new Set(S.products.map(p => p.seller + '|' + p.phone)).size;
+  $('statJobs').textContent = S.jobs.length;
+  $('statFound').textContent = S.found.length;
+}
+
+function matchProduct(p) {
+  const q = norm(S.q); if (!q) return true;
+  return [p.name, p.seller, p.phone, p.desc].some(v => norm(v).includes(q));
+}
+function matchFound(f) {
+  const q = norm(S.q); if (!q) return true;
+  return [f.title, f.place, f.desc, f.phone].some(v => norm(v).includes(q));
+}
+function matchJob(j) {
+  const q = norm(S.q); if (!q) return true;
+  return [j.title, j.place, j.details, j.phone].some(v => norm(v).includes(q));
+}
+
+function productCard(p) {
+  const img = thumb(p);
+  return `<article class="card">
+    <a class="thumb" href="#/p/${encodeURIComponent(p.id)}">${img}<span class="tagdemo">تجريبي</span></a>
+    <div class="body">
+      <a class="pname" href="#/p/${encodeURIComponent(p.id)}">${esc(p.name)}</a>
+      <a class="pmeta" href="#/s/${sellerKey(p)}">${esc(p.seller)}</a>
+      <div class="pmeta" style="direction:ltr;text-align:start">${esc(p.phone)}</div>
+      ${p.price != null && p.price !== '' ? `<div class="price">${money(p.price)}</div>` : ''}
+      <div class="actions">
+        <a class="btn wa" href="${wa(p.phone, 'السلام عليكم، شفت منتج «' + p.name + '» على مضمون سيدي سالم وعايز أستفسر')}" target="_blank" rel="noopener">كلّم البائع</a>
+      </div>
+    </div>
+  </article>`;
+}
+
+function jobCard(j) {
+  return `<article class="job">
+    <h3>${esc(j.title)}</h3>
+    <div class="place">${esc(j.place)}</div>
+    <p class="det">${esc(j.details)}</p>
+    <div class="foot">
+      <a class="btn wa" href="${wa(j.phone, 'السلام عليكم، بخصوص وظيفة «' + j.title + '» اللي شفتها على مضمون سيدي سالم')}" target="_blank" rel="noopener">كلّم صاحب الشغل</a>
+      <span class="date">${esc(fmtDate(j.date))}</span>
+    </div>
+  </article>`;
+}
+
+function foundCard(f) {
+  const isFound = f.type === 'found';
+  return `<article class="lostcard">
+    <div class="lc-img">${thumb(f)}</div>
+    <div class="lc-body">
+      <span class="kbadge ${isFound ? 'found' : 'lost'}">${isFound ? 'لقيت' : 'ضاع'}</span>
+      <h3>${esc(f.title)}</h3>
+      <div class="place" style="font-size:12.5px;color:var(--green-d);font-weight:700">${esc(f.place)}</div>
+      ${f.desc ? `<div class="pmeta">${esc(f.desc)}</div>` : ''}
+      <div class="pmeta">${esc(fmtDate(f.date))}</div>
+      <a class="btn wa" href="${wa(f.phone, 'السلام عليكم، بخصوص «' + f.title + '» على مضمون سيدي سالم')}" target="_blank" rel="noopener">كلّم صاحب الحاجة</a>
+    </div>
+  </article>`;
+}
+
+function renderHome() {
+  $('tabs').style.display = 'flex';
+  const listP = S.products.filter(matchProduct);
+  const listJ = S.jobs.filter(matchJob);
+  let html = '';
+  if (S.tab === 'products') {
+    html += `<h2 class="sec">المنتجات <small>— اضغط على المنتج تشوف تفاصيله</small></h2>`;
+    html += listP.length ? `<div class="grid">${listP.map(productCard).join('')}</div>`
+      : `<div class="empty">مفيش منتج بالاسم ده. جرّب كلمة تانية أو رقم تليفون.</div>`;
+  } else if (S.tab === 'jobs') {
+    html += `<h2 class="sec">وظايف متاحة <small>— كلّم صاحب الشغل على واتساب</small></h2>`;
+    html += listJ.length ? listJ.map(jobCard).join('')
+      : `<div class="empty">مفيش وظيفة مطابقة للبحث.</div>`;
+  } else {
+    const listF = S.found.filter(matchFound);
+    html += `<h2 class="sec">مفقودات <small>— ضاع أو لقيت حاجة؟ اكتبها هنا</small></h2>`;
+    html += listF.length ? listF.map(foundCard).join('')
+      : `<div class="empty">مفيش حاجة مطابقة للبحث.</div>`;
+  }
+  app.innerHTML = html;
+  stats();
+}
+
+function renderProduct(id) {
+  $('tabs').style.display = 'none';
+  const p = S.products.find(x => String(x.id) === String(id));
+  if (!p) { app.innerHTML = `<div class="empty">المنتج مش موجود.</div>`; return; }
+  const img = thumb(p);
+  const others = S.products.filter(x => x.seller === p.seller && x.phone === p.phone && x.id !== p.id).slice(0, 4);
+  app.innerHTML = `
+    <a class="back" href="#/">‹ رجوع للمنتجات</a>
+    <div class="phead">
+      <div class="big">${img}</div>
+      <h3>${esc(p.name)}</h3>
+      ${p.price != null && p.price !== '' ? `<div class="price">${money(p.price)}</div>` : ''}
+      ${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ''}
+      <div class="rowbtns">
+        <a class="btn wa" href="${wa(p.phone, 'السلام عليكم، شفت منتج «' + p.name + '» على مضمون سيدي سالم وعايز أستفسر')}" target="_blank" rel="noopener">كلّم البائع</a>
+        <button class="btn ghost" id="shareBtn">شارك المنتج</button>
+      </div>
+    </div>
+    <div class="seller">
+      <div class="avatar">${esc(String(p.seller).trim().charAt(0))}</div>
+      <div class="info">
+        <b>${esc(p.seller)}</b>
+        <span>${S.products.filter(x => x.seller === p.seller && x.phone === p.phone).length} منتج معروض</span>
+        <div style="margin-top:5px"><span class="phonechip">${esc(p.phone)}</span></div>
+      </div>
+      <a class="btn ghost" style="width:auto;min-width:0" href="#/s/${sellerKey(p)}">منتجاته</a>
+    </div>
+    ${others.length ? `<h2 class="sec">منتجات تانية من نفس البائع</h2><div class="grid">${others.map(productCard).join('')}</div>` : ''}
+    <div class="note">البيانات دي وهمية للتجربة — الأرقام مش حقيقية.</div>`;
+  $('shareBtn').addEventListener('click', () => shareIt(p.name, p.id));
+}
+
+function renderSeller(key) {
+  $('tabs').style.display = 'none';
+  const dec = decodeURIComponent(key || '');
+  const [name, phone] = dec.split('|');
+  const list = S.products.filter(p => p.seller === name && p.phone === phone);
+  if (!list.length) { app.innerHTML = `<div class="empty">البائع مش موجود.</div>`; return; }
+  app.innerHTML = `
+    <a class="back" href="#/">‹ رجوع للمنتجات</a>
+    <div class="seller" style="margin-top:12px">
+      <div class="avatar">${esc(String(name).trim().charAt(0))}</div>
+      <div class="info">
+        <b>${esc(name)}</b>
+        <span>${list.length} منتج معروض</span>
+        <div style="margin-top:5px"><span class="phonechip">${esc(phone)}</span></div>
+      </div>
+    </div>
+    <div class="rowbtns">
+      <a class="btn wa" href="${wa(phone, 'السلام عليكم، وصلت لصفحتك على مضمون سيدي سالم وعايز أستفسر')}" target="_blank" rel="noopener">كلّم البائع</a>
+    </div>
+    <h2 class="sec">منتجاته</h2>
+    <div class="grid">${list.map(productCard).join('')}</div>`;
+}
+
+function renderAbout() {
+  $('tabs').style.display = 'none';
+  app.innerHTML = `
+    <a class="back" href="#/">‹ رجوع</a>
+    <div class="phead">
+      <h3>عن الموقع</h3>
+      <p class="desc">«مضمون سيدي سالم» مكان واحد يعرض فيه أهل سيدي سالم منتجاتهم ووظايفهم، وأي حد يدوّر يلاقي صاحب المنتج ويكلّمه على واتساب على طول.</p>
+      <p class="desc">الموقع من عمل <b>محمد سمير</b>.</p>
+    </div>
+    <div class="note">
+      النسخة دي تجريبية: كل البيانات وهمية والأرقام مش حقيقية. المنتجات والوظايف اللي بتضيفها
+      بتتحفظ على جهازك انت بس (localStorage)، فمش هتظهر لحد تاني. في النسخة الحقيقية هتتحفظ
+      في السيرفر وتظهر لكل الناس اللي بتفتح الموقع.
+    </div>`;
+}
+
+function shareIt(name, id) {
+  const url = location.origin + location.pathname + '#/p/' + encodeURIComponent(id);
+  const data = { title: 'مضمون سيدي سالم', text: name + ' — على مضمون سيدي سالم', url };
+  if (navigator.share) { navigator.share(data).catch(() => {}); return; }
+  if (navigator.clipboard) { navigator.clipboard.writeText(url).then(() => toast('تم نسخ اللينك'), () => toast(url)); return; }
+  toast(url);
+}
+
+function route() {
+  const h = (location.hash || '').replace(/^#/, '');
+  const parts = h.split('/').filter(Boolean);
+  window.scrollTo(0, 0);
+  if (!S.ready) return;
+  if (parts[0] === 'p') return renderProduct(parts[1]);
+  if (parts[0] === 's') return renderSeller(parts[1]);
+  if (parts[0] === 'tab' && parts[1]) { S.tab = parts[1]; syncTabs(); renderHome(); return; }
+  if (parts[0] === 'about') return renderAbout();
+  renderHome();
+  stats();
+}
+
+function render() { route(); stats(); }
+
+/* ---------- إضافة ---------- */
+function openSheet(html) {
+  $('sheet').innerHTML = html;
+  $('modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet() {
+  $('modal').classList.remove('open');
+  document.body.style.overflow = '';
+  $('sheet').innerHTML = '';
+}
+
+let pickedImage = null;
+
+function addProductSheet() {
+  pickedImage = null;
+  openSheet(`
+    <h3>أضف منتج</h3>
+    <div class="sub">المنتج هيظهر في الصفحة الرئيسية على طول</div>
+    <div class="field">
+      <label>صورة المنتج (اختياري)</label>
+      <div class="imgpick" id="pick">اضغط لاختيار صورة من الكاميرا أو المعرض</div>
+      <input type="file" id="file" accept="image/*" style="display:none">
+    </div>
+    <div class="field"><label>اسم المنتج *</label><input id="fName" placeholder="مثال: شنطة كروشيه"></div>
+    <div class="field"><label>اسم البائع *</label><input id="fSeller" placeholder="اسمك أو اسم الصفحة"></div>
+    <div class="field"><label>رقم البائع (واتساب) *</label><input id="fPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"></div>
+    <div class="field"><label>السعر (اختياري)</label><input id="fPrice" type="number" inputmode="numeric" placeholder="سيبه فاضي لو مش عايز تحدد سعر"><div class="hint">لو سيبته فاضي، الكارت هيظهر من غير سعر.</div></div>
+    <div class="field"><label>تفاصيل قصيرة</label><textarea id="fDesc" placeholder="اللون، المقاس، التوصيل..."></textarea></div>
+    <div class="rowbtns">
+      <button class="btn green" id="saveP">حفظ المنتج</button>
+      <button class="btn ghost" id="cancelP">إلغاء</button>
+    </div>`);
+
+  $('pick').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    shrinkImage(f, (dataUrl) => {
+      pickedImage = dataUrl;
+      const el = $('pick'); el.classList.add('has'); el.innerHTML = `<img src="${dataUrl}" alt="">`;
+    });
+  });
+  $('cancelP').addEventListener('click', closeSheet);
+  $('saveP').addEventListener('click', saveProduct);
+}
+
+function saveProduct() {
+  const name = $('fName').value.trim();
+  const seller = $('fSeller').value.trim();
+  const phone = $('fPhone').value.trim().replace(/\s/g, '');
+  const priceRaw = $('fPrice').value.trim();
+  const desc = $('fDesc').value.trim();
+  if (!name) return toast('اكتب اسم المنتج');
+  if (!seller) return toast('اكتب اسم البائع');
+  if (phone.replace(/\D/g, '').length < 8) return toast('اكتب رقم تليفون صحيح');
+  const item = {
+    id: 'u' + Date.now(), name, seller, phone,
+    price: priceRaw === '' ? null : Number(priceRaw),
+    desc, image: pickedImage || null, emoji: '🛍️'
+  };
+  const mine = readLS(LS_P); mine.unshift(item);
+  if (!writeLS(LS_P, mine)) return;
+  S.products = readLS(LS_P).concat(S.seedsP);
+  closeSheet(); S.tab = 'products'; syncTabs();
+  location.hash = ''; renderHome(); toast('تم إضافة المنتج ✓');
+}
+
+function addJobSheet() {
+  openSheet(`
+    <h3>أضف وظيفة</h3>
+    <div class="sub">الوظيفة هتظهر في قسم «وظايف» على طول</div>
+    <div class="field"><label>اسم الشغل *</label><input id="jTitle" placeholder="مثال: عامل في محل موبايلات"></div>
+    <div class="field"><label>المكان *</label><input id="jPlace" placeholder="سيدي سالم - شارع ..."></div>
+    <div class="field"><label>تفاصيل قصيرة</label><textarea id="jDet" placeholder="المواعيد، الأجر، المطلوب..."></textarea></div>
+    <div class="field"><label>رقم صاحب الشغل (واتساب) *</label><input id="jPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"></div>
+    <div class="rowbtns">
+      <button class="btn green" id="saveJ">حفظ الوظيفة</button>
+      <button class="btn ghost" id="cancelJ">إلغاء</button>
+    </div>`);
+  $('cancelJ').addEventListener('click', closeSheet);
+  $('saveJ').addEventListener('click', saveJob);
+}
+
+function saveJob() {
+  const title = $('jTitle').value.trim();
+  const place = $('jPlace').value.trim();
+  const details = $('jDet').value.trim();
+  const phone = $('jPhone').value.trim().replace(/\s/g, '');
+  if (!title) return toast('اكتب اسم الشغل');
+  if (!place) return toast('اكتب المكان');
+  if (phone.replace(/\D/g, '').length < 8) return toast('اكتب رقم تليفون صحيح');
+  const item = { id: 'uj' + Date.now(), title, place, details, phone, date: new Date().toISOString().slice(0, 10) };
+  const mine = readLS(LS_J); mine.unshift(item);
+  if (!writeLS(LS_J, mine)) return;
+  S.jobs = readLS(LS_J).concat(S.seedsJ);
+  closeSheet(); S.tab = 'jobs'; syncTabs();
+  location.hash = ''; renderHome(); toast('تم إضافة الوظيفة ✓');
+}
+
+let foundType = 'lost';
+function addFoundSheet() {
+  pickedImage = null; foundType = 'lost';
+  openSheet(`
+    <h3>أضف مفقودات</h3>
+    <div class="sub">ضاع منك حاجة أو لقيت حاجة؟ اكتبها تظهر على طول</div>
+    <div class="seg" id="seg">
+      <button data-t="lost" class="on">ضاع مني</button>
+      <button data-t="found">لقيت حاجة</button>
+    </div>
+    <div class="field">
+      <label>صورة (اختياري)</label>
+      <div class="imgpick" id="pick">اضغط لاختيار صورة من الكاميرا أو المعرض</div>
+      <input type="file" id="file" accept="image/*" style="display:none">
+    </div>
+    <div class="field"><label>اسم الحاجة *</label><input id="nTitle" placeholder="مثال: شنطة سودا / مفتاح"></div>
+    <div class="field"><label>المكان *</label><input id="nPlace" placeholder="سيدي سالم - شارع ..."></div>
+    <div class="field"><label>وصف قصير</label><textarea id="nDesc" placeholder="شكلها إيه؟ فيها إيه؟"></textarea></div>
+    <div class="field"><label>رقم التواصل (واتساب) *</label><input id="nPhone" type="tel" inputmode="numeric" placeholder="01xxxxxxxxx"></div>
+    <div class="rowbtns">
+      <button class="btn green" id="saveN">حفظ</button>
+      <button class="btn ghost" id="cancelN">إلغاء</button>
+    </div>`);
+  $('seg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    foundType = b.dataset.t;
+    document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x.dataset.t === foundType));
+  });
+  $('pick').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    shrinkImage(f, (dataUrl) => {
+      pickedImage = dataUrl;
+      const el = $('pick'); el.classList.add('has'); el.innerHTML = `<img src="${dataUrl}" alt="">`;
+    });
+  });
+  $('cancelN').addEventListener('click', closeSheet);
+  $('saveN').addEventListener('click', saveFound);
+}
+
+function saveFound() {
+  const title = $('nTitle').value.trim();
+  const place = $('nPlace').value.trim();
+  const desc = $('nDesc').value.trim();
+  const phone = $('nPhone').value.trim().replace(/\s/g, '');
+  if (!title) return toast('اكتب اسم الحاجة');
+  if (!place) return toast('اكتب المكان');
+  if (phone.replace(/\D/g, '').length < 8) return toast('اكتب رقم تليفون صحيح');
+  const item = { id: 'uf' + Date.now(), type: foundType, title, place, desc, phone, image: pickedImage || null, date: new Date().toISOString().slice(0, 10) };
+  const mine = readLS(LS_F); mine.unshift(item);
+  if (!writeLS(LS_F, mine)) return;
+  S.found = readLS(LS_F).concat(S.seedsF);
+  closeSheet(); S.tab = 'found'; syncTabs();
+  location.hash = ''; renderHome(); toast('تم الحفظ ✓');
+}
+
+function shrinkImage(file, cb) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 900, scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => cb(reader.result);
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ---------- tabs & fab ---------- */
+function syncTabs() {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === S.tab));
+}
+document.getElementById('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('.tab'); if (!b) return;
+  S.tab = b.dataset.tab; syncTabs();
+  if (location.hash) location.hash = ''; else renderHome();
+});
+document.getElementById('q').addEventListener('input', (e) => { S.q = e.target.value; if (!location.hash) renderHome(); });
+document.getElementById('fab').addEventListener('click', () => {
+  if (S.tab === 'jobs') return addJobSheet();
+  if (S.tab === 'found') return addFoundSheet();
+  addProductSheet();
+});
+document.getElementById('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') closeSheet(); });
+window.addEventListener('hashchange', route);
+boot();

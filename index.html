@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مضمون سيدي سالم — منتجات ووظايف أهل البلد</title>
+<meta name="description" content="منتجات ووظايف أهل سيدي سالم: تدوّر، تلاقي، وكلّم صاحبها على واتساب على طول. نسخة تجريبية.">
+<meta name="theme-color" content="#0e7c66">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="demo">نسخة تجريبية — البيانات وهمية</div>
+
+<header class="topbar">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">✓</div>
+      <div class="btext">
+        <h1>مضمون سيدي سالم</h1>
+        <p>منتجات ووظايف أهل البلد — كلّم صاحبها على طول</p>
+      </div>
+    </div>
+    <div class="made">فكرة وتنفيذ: <b>محمد سمير</b></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="search">
+    <div class="searchbox">
+      <span class="ic">🔍</span>
+      <input id="q" type="search" placeholder="دوّر على منتج أو بائع أو رقم" autocomplete="off">
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="statProducts">0</b><span>منتج</span></div>
+    <div class="stat"><b id="statSellers">0</b><span>بائع</span></div>
+    <div class="stat"><b id="statJobs">0</b><span>وظيفة</span></div>
+    <div class="stat"><b id="statFound">0</b><span>مفقودات</span></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button class="tab active" data-tab="products">منتجات</button>
+    <button class="tab" data-tab="jobs">وظايف</button>
+    <button class="tab" data-tab="found">مفقودات</button>
+  </div>
+
+  <main id="app"></main>
+
+  <footer>
+    <div class="big">الموقع من عمل <em>محمد سمير</em></div>
+    <div class="links">
+      <a href="#/about">عن الموقع</a>
+      <span>·</span>
+      <span>سيدي سالم — كفر الشيخ</span>
+    </div>
+    <div class="note small">
+      النسخة دي تجريبية: كل البيانات وهمية. المنتجات والوظايف اللي بتضيفها بتتحفظ على تليفونك بس
+      (localStorage)، والنسخة الحقيقية هتتحفظ في السيرفر وتظهر لكل الناس.
+    </div>
+  </footer>
+</div>
+
+<button class="fab" id="fab" aria-label="أضف">+</button>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
