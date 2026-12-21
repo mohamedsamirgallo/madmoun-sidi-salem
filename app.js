@@ -108,7 +108,10 @@ function syncAdmin() {
   const on = isAdmin();
   document.body.classList.toggle('is-admin', on);
   const b = $('adminBtn');
-  if (b) b.textContent = on ? 'خروج من الإدارة' : 'دخول الإدارة';
+  if (b) {
+    b.textContent = on ? 'خروج من الإدارة' : 'دخول الإدارة';
+    if (!API_MODE) b.style.display = 'none';
+  }
 }
 function adminSheet() {
   if (API_MODE) {
