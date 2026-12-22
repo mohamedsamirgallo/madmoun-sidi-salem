@@ -34,7 +34,9 @@ function thumb(p) {
   </svg>`;
 }
 const sellerKey = (p) => encodeURIComponent(p.seller + '|' + p.phone);
-const wa = (phone, text) => 'https://wa.me/2' + String(phone).replace(/\D/g, '').replace(/^0/, '') + '?text=' + encodeURIComponent(text);
+// رقم محمد الرسمي — كل أزرار واتساب في الموقع بتفتح عليه
+const WA_NUMBER = '201028782439';
+const wa = (phone, text) => 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
 
 function removedMap() { try { return JSON.parse(localStorage.getItem(LS_RM) || '{}'); } catch (e) { return {}; } }
 function isRemoved(kind, id) { const r = removedMap(); return (r[kind] || []).map(String).includes(String(id)); }
