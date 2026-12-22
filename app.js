@@ -689,3 +689,22 @@ document.getElementById('app').addEventListener('click', (e) => {
 });
 window.addEventListener('hashchange', route);
 boot();
+
+// shrink-on-scroll hero
+(function(){
+  const hdr = document.querySelector('.topbar.has-cover');
+  if (!hdr) return;
+  const RANGE = 220;
+  let ticking = false, last = -1;
+  function apply(){
+    ticking = false;
+    const p = Math.min(1, Math.max(0, window.scrollY / RANGE));
+    if (Math.abs(p - last) < 0.008) return;
+    last = p;
+    hdr.style.setProperty('--p', p.toFixed(3));
+  }
+  function onScroll(){ if (!ticking) { ticking = true; requestAnimationFrame(apply); } }
+  window.addEventListener('scroll', onScroll, {passive:true});
+  window.addEventListener('resize', onScroll, {passive:true});
+  apply();
+})();
