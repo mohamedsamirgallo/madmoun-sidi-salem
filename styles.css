@@ -41,19 +41,24 @@ img{max-width:100%;display:block}
 }
 .topbar.has-cover .wrap{position:relative;z-index:2;display:flex;flex-direction:column;gap:2px;padding-bottom:24px}
 .topbar.has-cover .btext h1,.topbar.has-cover .btext p,.topbar.has-cover .made{text-shadow:0 2px 10px rgba(0,0,0,.65)}
-@media(max-width:560px){
+@media (max-width:820px), (pointer:coarse){
   :root{--h0:470px;--h1:180px}
-  .topbar.has-cover{height:calc(var(--h0) - (var(--h0) - var(--h1)) * var(--p))}
+  /* phones / touch screens: the hero is a still image, nothing moves with the scroll */
+  .topbar.has-cover{
+    position:relative;top:auto;
+    height:var(--h0);
+  }
   .topbar.has-cover::before{
     inset:0;
     background:url("cover-mobile.jpg") center/cover no-repeat;
+    transform:none;
     transform-origin:center 30%;
   }
-  .topbar.has-cover .btext h1{font-size:calc(21px - 5px * var(--p))}
-  .topbar.has-cover .wrap{padding-bottom:22px}
-  .topbar.has-cover .brand{gap:8px}
   .topbar.has-cover .btext h1{font-size:21px}
   .topbar.has-cover .btext p{font-size:13px}
+  .topbar.has-cover .btext p,.topbar.has-cover .made,.topbar.has-cover .logo{opacity:1}
+  .topbar.has-cover .wrap{padding-bottom:22px}
+  .topbar.has-cover .brand{gap:8px}
 }
 .brand{display:flex;align-items:flex-start;gap:8px}
 .logo{width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45);display:grid;place-items:center;font-size:11px;font-weight:800;flex:0 0 auto;margin-top:5px;line-height:1}

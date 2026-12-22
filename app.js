@@ -690,12 +690,15 @@ document.getElementById('app').addEventListener('click', (e) => {
 window.addEventListener('hashchange', route);
 boot();
 
-// shrink-on-scroll hero
+// shrink-on-scroll hero — desktop with a precise pointer only.
+// On phones the hero is a still image: no scroll listener, no transforms,
+// so scrolling stays smooth.
 (function(){
   const hdr = document.querySelector('.topbar.has-cover');
   if (!hdr) return;
+  const mq = window.matchMedia('(max-width:820px), (pointer:coarse)');
   const RANGE = 220;
-  let ticking = false, last = -1;
+  let ticking = false, last = -1, on = false;
   function apply(){
     ticking = false;
     const p = Math.min(1, Math.max(0, window.scrollY / RANGE));
@@ -704,7 +707,20 @@ boot();
     hdr.style.setProperty('--p', p.toFixed(3));
   }
   function onScroll(){ if (!ticking) { ticking = true; requestAnimationFrame(apply); } }
-  window.addEventListener('scroll', onScroll, {passive:true});
-  window.addEventListener('resize', onScroll, {passive:true});
-  apply();
+  function enable(){
+    if (on) return;
+    on = true;
+    window.addEventListener('scroll', onScroll, {passive:true});
+    apply();
+  }
+  function disable(){
+    if (!on) return;
+    on = false;
+    window.removeEventListener('scroll', onScroll);
+    last = -1;
+    hdr.style.setProperty('--p','0');
+  }
+  function sync(){ mq.matches ? disable() : enable(); }
+  if (mq.addEventListener) mq.addEventListener('change', sync); else if (mq.addListener) mq.addListener(sync);
+  sync();
 })();
