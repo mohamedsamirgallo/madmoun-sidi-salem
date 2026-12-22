@@ -35,8 +35,42 @@ function thumb(p) {
 }
 const sellerKey = (p) => encodeURIComponent(p.seller + '|' + p.phone);
 // رقم محمد الرسمي — كل أزرار واتساب في الموقع بتفتح عليه
-const WA_NUMBER = '201028782439';
-const wa = (phone, text) => 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(text);
+/* ===================== إعدادات الموقع ===================== */
+// رقم التواصل الرئيسي — بيتغيّر من هنا وبس.
+// اكتبه بأي شكل: 01017661195 أو +201017661195 أو 00201017661195
+// الموقع بيظبطه لوحده لشكل wa.me/201017661195.
+// (أرقام المحلات/البائعين بتيجي من بيانات كل عنصر، وبتتظبط بنفس الطريقة.)
+const CONFIG = {
+  contactPhone: '01028782439',
+  countryCode: '20'
+};
+
+// بياخد أي شكل من الرقم ويرجّعه دولي بدون + (مثال: 01017661195 -> 201017661195)
+function normalizePhone(raw) {
+  let d = String(raw == null ? '' : raw).replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('00')) d = d.slice(2);
+  const cc = CONFIG.countryCode;
+  if (d.startsWith(cc) && d.length === cc.length + 10) return d;  // دولي أصلاً
+  d = d.replace(/^0+/, '');
+  if (d.length === 10) return cc + d;
+  return d;
+}
+
+// لينك واتساب لأي رقم — لو مفيش رقم بيرجع لرقم التواصل
+const wa = (phone, text) => {
+  const n = normalizePhone(phone) || normalizePhone(CONFIG.contactPhone);
+  return 'https://wa.me/' + n + (text ? '?text=' + encodeURIComponent(text) : '');
+};
+
+// أي لينك في الصفحة معلّم بـ data-wa-contact بياخد رقم التواصل من CONFIG
+function syncContactLinks() {
+  const n = normalizePhone(CONFIG.contactPhone);
+  document.querySelectorAll('[data-wa-contact]').forEach((a) => {
+    const t = a.getAttribute('data-wa-text') || '';
+    a.setAttribute('href', 'https://wa.me/' + n + (t ? '?text=' + encodeURIComponent(t) : ''));
+  });
+}
 
 function removedMap() { try { return JSON.parse(localStorage.getItem(LS_RM) || '{}'); } catch (e) { return {}; } }
 function isRemoved(kind, id) { const r = removedMap(); return (r[kind] || []).map(String).includes(String(id)); }
@@ -690,6 +724,7 @@ document.getElementById('app').addEventListener('click', (e) => {
   removeItem(kind, id);
 });
 window.addEventListener('hashchange', route);
+syncContactLinks();
 boot();
 
 // shrink-on-scroll hero — desktop with a precise pointer only.
